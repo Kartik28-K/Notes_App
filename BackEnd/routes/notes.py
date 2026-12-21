@@ -1,11 +1,34 @@
 
-from fastapi import APIRouter
+from fastapi import APIRouter,UploadFile
 from database import notes_collection
 from model import notes_model
 from datetime import datetime
 from bson import ObjectId
 from fastapi import HTTPException
+from Voice_Ops.stt import transcribe_audio_bytes
+from tool import run_voice_command
 router=APIRouter()
+
+
+@router.post("/process-audio")
+async def process_voice_command(file: UploadFile = File(...)):
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="No file uploaded")
+
+    audio_bytes = await file.read()
+
+    # 1. Transcribe audio to text via Whisper
+    transcript = transcribe_audio_bytes(audio_bytes, filename=file.filename)
+    if not transcript:
+        return {"transcript": "", "response": "Could not recognize any speech."}
+
+    # 2. Pass transcript to LangChain + Groq agent
+    agent_response = run_voice_command(transcript)
+
+    return {
+        "transcript": transcript,
+        "response": agent_response
+    }
 
 @router.post('/add')
 def addNote(data:notes_model):

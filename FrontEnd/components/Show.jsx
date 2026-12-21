@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import '../src/App.css'
 import Modal from './Modal.jsx'
-import { Pin, PinOff } from 'lucide-react'
+import { Pin, PinOff} from 'lucide-react'
+
 
 function Show({ ListNotes, delete_Note, updateNote, pin_note }) {
   const [selectedNote, setselectedNote] = useState(null)

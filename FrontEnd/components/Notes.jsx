@@ -4,6 +4,7 @@ import '../src/App.css'
 function Notes({onNoteAdded}) {
   const[note,setnote]=useState("")
   const[title,settitle]=useState("")
+  
   const add=async()=>{
     try{
       const response=await fetch("http://127.0.0.1:8000/home/add",{

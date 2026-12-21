@@ -2,10 +2,12 @@ import './App.css'
 import Notes from '../components/Notes.jsx';
 import { useState,useEffect } from 'react';
 import Show from '../components/Show.jsx';
+import Voice from '../components/Voice.jsx';
 
 function App() {
   //const arr // all notes
   const[ListNotes,setListNotes]=useState([])
+
   const get_all= async()=>{
     // get a all notes
     try{
@@ -79,6 +81,7 @@ function App() {
       updateNote={updateNote}
       pin_note={pin_note}
       />
+      <Voice/>
     </div>
   )
 }
