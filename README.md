@@ -114,3 +114,4 @@ The voice automation pipeline is designed to separate speech recognition from co
                    ▼
                MongoDB
 ```
+<img width="1313" height="752" alt="Screenshot 2026-12-24 at 12 00 35 AM" src="https://github.com/user-attachments/assets/b86943dd-d74b-4252-b394-fd6a5144b190" />
