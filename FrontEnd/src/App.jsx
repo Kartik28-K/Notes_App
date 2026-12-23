@@ -81,7 +81,7 @@ function App() {
       updateNote={updateNote}
       pin_note={pin_note}
       />
-      <Voice/>
+      <Voice onNoteAdded={get_all}/>
     </div>
   )
 }

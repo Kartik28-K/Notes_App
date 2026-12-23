@@ -15,7 +15,7 @@ def _get_model(model_name: str = "small"):
     return _model
 
 
-def transcribe_audio_bytes(audio_bytes: bytes, filename: str = "audio.wav") -> str:
+def transcribe_audio_bytes(audio_bytes: bytes, filename: str = "audio.webm") -> str:
     """
     Takes raw audio bytes, runs Whisper transcription,
     and returns the transcribed text.

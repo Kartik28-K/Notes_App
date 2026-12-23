@@ -1,115 +1,88 @@
 
-from fastapi import APIRouter,UploadFile
+from fastapi import APIRouter,UploadFile,File
 from database import notes_collection
 from model import notes_model
 from datetime import datetime
 from bson import ObjectId
 from fastapi import HTTPException
 from Voice_Ops.stt import transcribe_audio_bytes
-from tool import run_voice_command
+from Voice_Ops.tool import senf_to_llm
+from Services.notes_services import (
+    create_note,
+    toggle_pin_note,
+    update_note,
+    delete_note,
+    get_all_notes,
+    get_note_by_id
+)
 router=APIRouter()
 
+@router.post("/voice")
+async def extract_voice_text(file: UploadFile = File(...)):
 
-@router.post("/process-audio")
-async def process_voice_command(file: UploadFile = File(...)):
+    # 1. Validate uploaded file
     if not file.filename:
-        raise HTTPException(status_code=400, detail="No file uploaded")
+        raise HTTPException(
+            status_code=400,
+            detail="No file uploaded"
+        )
 
+    # 2. Read audio file into bytes
     audio_bytes = await file.read()
 
-    # 1. Transcribe audio to text via Whisper
-    transcript = transcribe_audio_bytes(audio_bytes, filename=file.filename)
-    if not transcript:
-        return {"transcript": "", "response": "Could not recognize any speech."}
-
-    # 2. Pass transcript to LangChain + Groq agent
-    agent_response = run_voice_command(transcript)
-
-    return {
-        "transcript": transcript,
-        "response": agent_response
-    }
-
-@router.post('/add')
-def addNote(data:notes_model):
-    curr_time = datetime.now()
-    temp={
-         'title':data.title,
-         'content':data.content,
-         'created_at':curr_time.strftime("%Y-%m-%d %H:%M:%S"),
-         'updated_at':curr_time.strftime("%Y-%m-%d %H:%M:%S"),
-         'pinned':False
-    }
-    notes_collection.insert_one(temp)
-    return {"message":"Notes added SuccessFully"}
-
-@router.put('/pin/{id}')
-def pin_note(id:str):
-    note = notes_collection.find({'_id':ObjectId(id)})
-
-    if note is None:
-        raise HTTPException(status_code=404,detail="Note Not Found")
-
-
-    for item in note:
-        current_status = item.get("pinned",False)
-
-    notes_collection.update_one(
-        {'_id':ObjectId(id)},
-        {
-            "$set":{
-                'pinned':not current_status
-            }
-        }
-    )
-
-    return {
-        "message": "Pin status updated",
-        "pinned": not current_status
-    }
-
-    
-
-@router.put('/update/{id}')
-def updateNote(id:str,data:notes_model):
-    curr_time = datetime.now()
-    result = notes_collection.update_one(
-        {"_id": ObjectId(id)},
-        {
-            "$set": {
-                "title": data.title,
-                "content": data.content,
-                "updated_at": curr_time.strftime("%Y-%m-%d %H:%M:%S")
-            }
-        }
-    )
-
-    if result.matched_count == 0:
+    if not audio_bytes:
         raise HTTPException(
-            status_code=404,
-            detail="Note Not Found"
+            status_code=400,
+            detail="Uploaded audio is empty"
         )
 
-    return {"message": "Note updated successfully"}
-
-@router.delete('/delete/{id}')
-def delNote(id:str):
-    result=notes_collection.delete_one({"_id":ObjectId(id)})
-    if(result.deleted_count==0):
-        raise HTTPException(
-            status_code=404,
-            detail="Note Not Found"
+    try:
+        # 3. Convert speech to text using Whisper
+        transcript = transcribe_audio_bytes(
+            audio_bytes,
+            filename=file.filename
         )
 
-    return {"message":"Note deleted SuccessFully"}
+        print(transcript)
+        result = senf_to_llm(transcript)
+        # 4. Return extracted text
+        return {
+            "transcript": transcript,
+            "result": result,
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Transcription failed: {str(e)}"
+        )
 
 
-@router.get('/show')
+@router.post("/add")
+def addNote(data: notes_model):
+    return create_note(data)
+
+
+@router.put("/pin/{id}")
+def pin_note(id: str):
+    return toggle_pin_note(id)
+
+
+@router.put("/update/{id}")
+def updateNote(id: str, data: notes_model):
+    return update_note(id, data)
+
+
+@router.delete("/delete/{id}")
+def delNote(id: str):
+    return delete_note(id)
+
+
+@router.get("/show")
 def ShowNote():
-    all_notes=notes_collection.find()
-    list=[]
-    for item in all_notes:
-        item['_id']=str(item['_id'])
-        list.append(item)
+    return get_all_notes()
 
-    return list
+
+@router.get("/show/{id}")
+def ShowSingleNote(id: str):
+    return get_note_by_id(id)
