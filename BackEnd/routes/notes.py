@@ -1,5 +1,6 @@
 
-from fastapi import APIRouter,UploadFile,File
+from fastapi import APIRouter,UploadFile,File,Depends
+from routes.auth import get_current_user
 from database import notes_collection
 from model import notes_model
 from datetime import datetime
@@ -18,7 +19,7 @@ from Services.notes_services import (
 router=APIRouter()
 
 @router.post("/voice")
-async def extract_voice_text(file: UploadFile = File(...)):
+async def extract_voice_text(file: UploadFile = File(...),user_id:str=Depends(get_current_user)):
 
     # 1. Validate uploaded file
     if not file.filename:
@@ -44,7 +45,7 @@ async def extract_voice_text(file: UploadFile = File(...)):
         )
 
         print(transcript)
-        result = senf_to_llm(transcript)
+        result = senf_to_llm(transcript,user_id)
         # 4. Return extracted text
         return {
             "transcript": transcript,
@@ -59,30 +60,30 @@ async def extract_voice_text(file: UploadFile = File(...)):
 
 
 @router.post("/add")
-def addNote(data: notes_model):
-    return create_note(data)
+def addNote(data: notes_model,user_id:str=Depends(get_current_user)):
+    return create_note(data,user_id)
 
 
 @router.put("/pin/{id}")
-def pin_note(id: str):
-    return toggle_pin_note(id)
+def pin_note(id: str,user_id:str=Depends(get_current_user)):
+    return toggle_pin_note(id,user_id)
 
 
 @router.put("/update/{id}")
-def updateNote(id: str, data: notes_model):
-    return update_note(id, data)
+def updateNote(id: str, data: notes_model,user_id:str=Depends(get_current_user)):
+    return update_note(id, data,user_id)
 
 
 @router.delete("/delete/{id}")
-def delNote(id: str):
-    return delete_note(id)
+def delNote(id: str,user_id:str=Depends(get_current_user)):
+    return delete_note(id,user_id)
 
 
 @router.get("/show")
-def ShowNote():
-    return get_all_notes()
+def ShowNote(user_id:str=Depends(get_current_user)):
+    return get_all_notes(user_id)
 
 
 @router.get("/show/{id}")
-def ShowSingleNote(id: str):
-    return get_note_by_id(id)
+def ShowSingleNote(id: str,user_id:str=Depends(get_current_user)):
+    return get_note_by_id(id,user_id)

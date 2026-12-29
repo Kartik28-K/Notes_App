@@ -7,27 +7,27 @@ from database import notes_collection
 from model import notes_model
 
 
-def create_note(data: notes_model):
+def create_note(data: notes_model,user_id):
+
     curr_time = datetime.now()
 
     temp = {
+        "user_id":user_id,
         "title": data.title,
         "content": data.content,
         "created_at": curr_time.strftime("%Y-%m-%d %H:%M:%S"),
         "updated_at": curr_time.strftime("%Y-%m-%d %H:%M:%S"),
         "pinned": False
     }
-
     notes_collection.insert_one(temp)
-
     return {"message": "Note added successfully"}
 
 
-def toggle_pin_note(note_id: str):
+def toggle_pin_note(note_id: str,user_id):
     if not ObjectId.is_valid(note_id):
         raise HTTPException(status_code=400, detail="Invalid note ID")
 
-    note = notes_collection.find_one({"_id": ObjectId(note_id)})
+    note = notes_collection.find_one({"_id": ObjectId(note_id),"user_id":user_id})
 
     if note is None:
         raise HTTPException(status_code=404, detail="Note not found")
@@ -36,7 +36,7 @@ def toggle_pin_note(note_id: str):
     new_status = not current_status
 
     notes_collection.update_one(
-        {"_id": ObjectId(note_id)},
+        {"_id": ObjectId(note_id),"user_id":user_id},
         {"$set": {"pinned": new_status}}
     )
 
@@ -46,14 +46,14 @@ def toggle_pin_note(note_id: str):
     }
 
 
-def update_note(note_id: str, data: notes_model):
+def update_note(note_id: str, data: notes_model,user_id):
     if not ObjectId.is_valid(note_id):
         raise HTTPException(status_code=400, detail="Invalid note ID")
 
     curr_time = datetime.now()
 
     result = notes_collection.update_one(
-        {"_id": ObjectId(note_id)},
+        {"_id": ObjectId(note_id),"user_id":user_id},
         {
             "$set": {
                 "title": data.title,
@@ -69,12 +69,12 @@ def update_note(note_id: str, data: notes_model):
     return {"message": "Note updated successfully"}
 
 
-def delete_note(note_id: str):
+def delete_note(note_id: str,user_id):
     if not ObjectId.is_valid(note_id):
         raise HTTPException(status_code=400, detail="Invalid note ID")
 
     result = notes_collection.delete_one(
-        {"_id": ObjectId(note_id)}
+        {"_id": ObjectId(note_id),"user_id":user_id},
     )
 
     if result.deleted_count == 0:
@@ -83,8 +83,8 @@ def delete_note(note_id: str):
     return {"message": "Note deleted successfully"}
 
 
-def get_all_notes():
-    all_notes = notes_collection.find()
+def get_all_notes(user_id):
+    all_notes = notes_collection.find({"user_id":user_id})
 
     result = []
 
@@ -95,12 +95,12 @@ def get_all_notes():
     return result
 
 
-def get_note_by_id(note_id: str):
+def get_note_by_id(note_id: str,user_id):
     if not ObjectId.is_valid(note_id):
         raise HTTPException(status_code=400, detail="Invalid note ID")
 
     note = notes_collection.find_one(
-        {"_id": ObjectId(note_id)}
+        {"_id": ObjectId(note_id),"user_id":user_id},
     )
 
     if note is None:

@@ -21,13 +21,14 @@ model = ChatGroq(
     model="openai/gpt-oss-20b",
 )
 
-def search_notes(query: str):
+def search_notes(query: str,user_id:str):
     """Search Notes by it title and returns it id"""
     notes = notes_collection.find({
         "title": {
             "$regex":query,
             "$options": "i"
-        }
+        },
+        "user_id":user_id
     })
     result = []
     for note in notes:
@@ -36,19 +37,19 @@ def search_notes(query: str):
     return result 
 
 
-def senf_to_llm(text:str):
+def senf_to_llm(text:str,user_id:str):
 
     @tool
     def add_note(title: str, content: str):
         """Create a new note with the given title and content."""
         note = notes_model(title=title, content=content)
-        return {"status": "done", "message": create_note(note)["message"]}
+        return {"status": "done", "message": create_note(note,user_id)["message"]}
 
 
     @tool
     def update_note_tool(title: str, content: str):
         """Update an existing note using its title."""
-        matches = search_notes(title)
+        matches = search_notes(title,user_id)
         if not matches:
             return {"status": "not_found", "message": f"No note found with title '{title}'."}
         if len(matches) > 1:
@@ -60,13 +61,13 @@ def senf_to_llm(text:str):
             }
         note_id = matches[0]["_id"]
         note = notes_model(title=matches[0]["title"], content=content)
-        return {"status": "done", "message": update_note(note_id, note)["message"]}
+        return {"status": "done", "message": update_note(note_id, note,user_id)["message"]}
 
 
     @tool
     def delete_note_tool(title:str):
         """Delete an existing note using its title."""
-        matches = search_notes(title)
+        matches = search_notes(title,user_id)
         if not matches:
             return {"status": "not_found", "message": f"No note found with title '{title}'."}
         if len(matches) > 1:
@@ -76,12 +77,12 @@ def senf_to_llm(text:str):
                 "matches": matches,
             }
         note_id = matches[0]["_id"]
-        return {"status": "done", "message": delete_note(note_id)["message"]}
+        return {"status": "done", "message": delete_note(note_id,user_id)["message"]}
 
     @tool
     def show_note(title:str):
         """Show a particular note using its title."""
-        matches = search_notes(title)
+        matches = search_notes(title,user_id)
         if not matches:
             return {"status": "not_found", "message": f"No note found with title '{title}'."}
         if len(matches) > 1:
@@ -91,7 +92,7 @@ def senf_to_llm(text:str):
                 "matches": matches,
             }
         note_id = matches[0]["_id"]
-        return {"status": "done", "note": get_note_by_id(note_id)}
+        return {"status": "done", "note": get_note_by_id(note_id,user_id)}
 
     tools = [
         add_note,

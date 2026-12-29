@@ -9,27 +9,31 @@ function Notes({ onNoteAdded }) {
   const [title, settitle] = useState('');
 
   const add = async () => {
-    try {
-      const response = await fetch('http://127.0.0.1:8000/home/add', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          title: title,
-          content: note,
-        }),
-      });
-      if (response.ok) {
-        alert('saved succesfully');
-        setnote('');
-        settitle('');
-        onNoteAdded();
-      }
-    } catch (error) {
-      console.log(error);
+  try {
+    const token = localStorage.getItem('token');
+
+    const response = await fetch(`${import.meta.env.VITE_API_URL}/home/add`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        title: title,
+        content: note,
+      }),
+    });
+
+    if (response.ok) {
+      alert("saved succesfully");
+      setnote("");
+      settitle("");
+      onNoteAdded();
     }
-  };
+  } catch (error) {
+    console.log(error);
+  }
+};
 
   return (
       <div className="w-full max-w-5xl mx-auto px-4 pt-8 pb-4">

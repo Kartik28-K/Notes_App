@@ -9,3 +9,5 @@ client=MongoClient(os.getenv('MONGO_URL'))
 db=client[os.getenv('DATABASE_NAME')]
 
 notes_collection = db['Notes']
+
+users_collection = db['users']

@@ -103,39 +103,49 @@ function Voice({ onNoteAdded }) {
       };
 
       mediaRecorder.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        stream.getTracks().forEach((track) => track.stop());
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          stream.getTracks().forEach((track) => track.stop());
 
-        setIsProcessing(true);
-        try {
-          const formData = new FormData();
-          formData.append('file', audioBlob, 'voice_command.webm');
+          setIsProcessing(true);
+          try {
+            const formData = new FormData();
+            formData.append('file', audioBlob, 'voice_command.webm');
 
-          const res = await fetch('http://localhost:8000/home/voice', {
-            method: 'POST',
-            body: formData,
-          });
+            const token = localStorage.getItem('token');
+            const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
-          const data = await res.json();
-
-          if (data.result?.status === 'multiple_matches') {
-            setMatches(data.result.matches);
-            setPendingAction({
-              action: data.result.action,
-              new_content: data.result.new_content,
+            const res = await fetch(`${apiBase}/home/voice`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${token}`, // Do NOT set Content-Type for FormData
+              },
+              body: formData,
             });
-          } else {
-            if (onNoteAdded) await onNoteAdded(data);
+
+            if (!res.ok) {
+              throw new Error(`HTTP error! status: ${res.status}`);
+            }
+
+            const data = await res.json();
+
+            if (data.result?.status === 'multiple_matches') {
+              setMatches(data.result.matches);
+              setPendingAction({
+                action: data.result.action,
+                new_content: data.result.new_content,
+              });
+            } else {
+              if (onNoteAdded) await onNoteAdded(data);
+              setShowPopup(false);
+            }
+          } catch (err) {
+            console.error('Failed to send audio:', err);
             setShowPopup(false);
+          } finally {
+            setIsProcessing(false);
+            setInterimTranscript('');
           }
-        } catch (err) {
-          console.error('Failed to send audio:', err);
-          setShowPopup(false);
-        } finally {
-          setIsProcessing(false);
-          setInterimTranscript('');
-        }
-      };
+        };
 
       mediaRecorder.start();
       setIsRecording(true);
@@ -147,20 +157,29 @@ function Voice({ onNoteAdded }) {
   };
 
   const handleSelectNote = async (note) => {
-    if (pendingAction?.action === 'delete') {
-      await fetch(`http://localhost:8000/delete/home/${note._id}`, {
-        method: 'DELETE',
-      });
-    } else if (pendingAction?.action === 'update') {
-      await fetch(`http://localhost:8000/update/home/${note._id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: note.title,
-          content: pendingAction.new_content,
-        }),
-      });
-    }
+  const token = localStorage.getItem('token');
+  const apiBase = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+
+  if (pendingAction?.action === 'delete') {
+    await fetch(`${apiBase}/home/delete/${note._id}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } else if (pendingAction?.action === 'update') {
+    await fetch(`${apiBase}/home/update/${note._id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        title: note.title,
+        content: pendingAction.new_content,
+      }),
+    });
+  }
 
     setMatches([]);
     setPendingAction(null);
